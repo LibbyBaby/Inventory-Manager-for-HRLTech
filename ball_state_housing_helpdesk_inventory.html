@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ball State Housing • Helpdesk Inventory</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cardinal: {
+              DEFAULT: '#BA0C2F',
+              dark: '#940925',
+              light: '#FDF2F4',
+              border: '#F8D0D8'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cardinal flex items-center justify-center text-white shadow-sm shrink-0">
+            <i data-lucide="server" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cardinal text-white tracking-wide">
+                Ball State Housing • Helpdesk Inventory
+              </span>
+              <span class="text-xs text-slate-400 hidden md:inline">Storage & Closet Tracker</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Tech Closet & Cable Management</h1>
+          </div>
+        </div>
+
+        <!-- Header Actions: CSV Import/Export & Reset -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- Live Cloud Sync Status & Active Technician Profile -->
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+              <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span id="syncStatusText">Connecting...</span>
+            </span>
+            <span class="text-slate-300">|</span>
+            <button onclick="openTechProfileModal()" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-cardinal transition" title="Set your technician name/initials for shift accountability">
+              <span id="techAvatar" class="w-5 h-5 rounded-full bg-cardinal text-white text-[10px] font-bold flex items-center justify-center uppercase">ST</span>
+              <span id="techNameDisplay" class="max-w-[110px] truncate">Student Tech</span>
+              <i data-lucide="edit-3" class="w-3 h-3 text-slate-400"></i>
+            </button>
+          </div>
+
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-xs" title="Download backup as CSV">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Export CSV</span>
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-xs cursor-pointer" title="Import inventory from CSV">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Import CSV</span>
+            <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleCSVImport(event)">
+          </label>
+
+          <div class="relative" id="dataMenuWrapper">
+            <button onclick="toggleDataMenu()" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition shadow-xs" title="Data Options">
+              <i data-lucide="more-vertical" class="w-4 h-4"></i>
+            </button>
+            <div id="dataMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+              <button onclick="openTechProfileModal()" class="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <i data-lucide="user-check" class="w-3.5 h-3.5 text-cardinal"></i>
+                Switch Technician / Shift ID
+              </button>
+              <button onclick="confirmAction('resetSample')" class="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i>
+                Load Sample Closet Data
+              </button>
+              <button onclick="confirmAction('clearAll')" class="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-500"></i>
+                Clear Shared Inventory
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Inventory Summary">
+      <!-- Total Unique SKUs -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Unique SKUs</p>
+          <p id="kpiTotalSkus" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p class="text-xs text-slate-400 mt-1">Tracked item types</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-100 text-slate-600">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Total Units in Stock -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">In Stock</p>
+          <p id="kpiInStock" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+          <p class="text-xs text-slate-400 mt-1">Available on shelves</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-emerald-50 text-emerald-600">
+          <i data-lucide="package-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Low Stock Alerts -->
+      <div onclick="setStatusFilter('low')" class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex items-start justify-between cursor-pointer hover:border-amber-300 transition">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Low Stock Alerts</p>
+          <p id="kpiLowStock" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+          <p class="text-xs text-amber-600/80 mt-1 font-medium">Click to filter</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-amber-50 text-amber-600">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Checked Out / Deployed -->
+      <div onclick="setStatusFilter('checkedout')" class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex items-start justify-between cursor-pointer hover:border-cardinal-border transition">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Checked Out</p>
+          <p id="kpiCheckedOut" class="text-2xl sm:text-3xl font-bold text-cardinal mt-1">0</p>
+          <p class="text-xs text-slate-400 mt-1">Deployed / Loaned out</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-cardinal-light text-cardinal">
+          <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search, Filters & Quick-Add Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-4">
+      <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <!-- Real-time Search Input -->
+        <div class="relative flex-1 max-w-xl">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="text"
+            id="searchInput"
+            oninput="handleSearch(this.value)"
+            placeholder="Search cables, connector types, bin location (e.g. Bin A1), or notes..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal transition"
+          >
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Status Toggle & Add New Button -->
+        <div class="flex flex-wrap items-center gap-2.5 justify-between sm:justify-end">
+          <!-- Status Filter Segmented Control -->
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200/60" role="group">
+            <button onclick="setStatusFilter('all')" id="status-all" class="status-btn px-3 py-1.5 rounded-md text-xs font-medium transition bg-white text-slate-900 shadow-xs">
+              All Items
+            </button>
+            <button onclick="setStatusFilter('low')" id="status-low" class="status-btn px-3 py-1.5 rounded-md text-xs font-medium transition text-slate-600 hover:text-slate-900">
+              Low Stock
+            </button>
+            <button onclick="setStatusFilter('checkedout')" id="status-checkedout" class="status-btn px-3 py-1.5 rounded-md text-xs font-medium transition text-slate-600 hover:text-slate-900">
+              Checked Out
+            </button>
+          </div>
+
+          <!-- Primary Add New Item CTA -->
+          <button onclick="openItemModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold bg-cardinal hover:bg-cardinal-dark text-white shadow-sm transition active:scale-[0.99]">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add New Item</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="categoryPillsContainer">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- View Switcher Tabs (Inventory vs Activity Log) -->
+    <div class="flex items-center justify-between border-b border-slate-200">
+      <div class="flex gap-6">
+        <button onclick="switchTab('inventory')" id="tab-inventory" class="pb-3 text-sm font-semibold border-b-2 border-cardinal text-cardinal flex items-center gap-2 transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>Inventory List</span>
+          <span id="filteredCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-medium">0</span>
+        </button>
+        <button onclick="switchTab('activity')" id="tab-activity" class="pb-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 transition">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Recent Activity Log</span>
+          <span id="activityCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600 font-medium">0</span>
+        </button>
+      </div>
+      <div class="hidden sm:block text-xs text-slate-400 pb-2">
+        Live cloud sync across all shift stations
+      </div>
+    </div>
+
+    <!-- INVENTORY VIEW -->
+    <section id="inventoryView" class="space-y-4">
+      <!-- Desktop Table View (hidden on small screens) -->
+      <div class="hidden lg:block bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Item Name & Notes</th>
+                <th class="py-3.5 px-4">Category</th>
+                <th class="py-3.5 px-4">Bin / Location</th>
+                <th class="py-3.5 px-4 text-center">Available Stock</th>
+                <th class="py-3.5 px-4 text-center">Checked Out</th>
+                <th class="py-3.5 px-4 text-center">Min Alert</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Card Grid View (visible on screens < lg) -->
+      <div id="inventoryCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white rounded-xl border border-slate-200 p-10 text-center">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="search-x" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-semibold text-slate-900">No matching inventory items</h3>
+        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Try clearing your search query or switching category/status filters, or add a new item to the closet.</p>
+        <button onclick="resetFilters()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          Reset All Filters
+        </button>
+      </div>
+    </section>
+
+    <!-- ACTIVITY LOG VIEW -->
+    <section id="activityView" class="hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Helpdesk Closet Activity Log</h2>
+            <p class="text-xs text-slate-500">Tracks stock adjustments, checkouts, returns, and item edits</p>
+          </div>
+          <button onclick="clearActivityLog()" class="text-xs font-medium text-slate-500 hover:text-red-600 transition px-2.5 py-1.5 rounded-lg hover:bg-red-50">
+            Clear Log
+          </button>
+        </div>
+        <div id="activityLogList" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ADD / EDIT ITEM MODAL -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modalTitle" role="dialog" aria-modal="true">
+    <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <!-- Backdrop -->
+      <div onclick="closeItemModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+      <!-- Modal Panel -->
+      <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200">
+        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-cardinal-light text-cardinal flex items-center justify-center">
+              <i data-lucide="package-plus" class="w-4 h-4"></i>
+            </div>
+            <h3 id="modalTitle" class="text-base font-bold text-slate-900">Add Inventory Item</h3>
+          </div>
+          <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/50 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="itemForm" onsubmit="saveItemForm(event)" class="p-6 space-y-4">
+          <input type="hidden" id="editItemId">
+
+          <!-- Item Name -->
+          <div>
+            <label for="itemName" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Item Name *</label>
+            <input type="text" id="itemName" required placeholder="e.g., 6ft HDMI Cable (Braided)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal">
+          </div>
+
+          <!-- Category & Bin Location -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="itemCategory" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Category *</label>
+              <select id="itemCategory" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal">
+                <option value="Video & Display Cables">Video & Display Cables</option>
+                <option value="Network & Ethernet">Network & Ethernet</option>
+                <option value="Power & Chargers">Power & Chargers</option>
+                <option value="USB & Data">USB & Data</option>
+                <option value="Adapters & Dongles">Adapters & Dongles</option>
+                <option value="Peripherals & Misc">Peripherals & Misc</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="itemLocation" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Bin / Shelf Location *</label>
+              <input type="text" id="itemLocation" required placeholder="e.g., Bin A1, Drawer 3" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal">
+            </div>
+          </div>
+
+          <!-- Quantities Row -->
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label for="itemAvailable" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">In Stock *</label>
+              <input type="number" id="itemAvailable" min="0" required value="1" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal">
+            </div>
+            <div>
+              <label for="itemCheckedOut" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Checked Out</label>
+              <input type="number" id="itemCheckedOut" min="0" required value="0" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal">
+            </div>
+            <div>
+              <label for="itemThreshold" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Min Alert *</label>
+              <input type="number" id="itemThreshold" min="0" required value="3" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal">
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div>
+            <label for="itemNotes" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Notes / Spec / Borrower Details</label>
+            <textarea id="itemNotes" rows="2" placeholder="e.g., Tested good, legacy dorm switch spares, 4K supported..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal"></textarea>
+          </div>
+
+          <!-- Form Footer -->
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+            <button type="button" onclick="closeItemModal()" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+              Cancel
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-cardinal hover:bg-cardinal-dark shadow-xs transition">
+              Save Item
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT NOTE MODAL -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 text-center">
+      <div onclick="closeCheckoutModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+      <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full border border-slate-200 p-6">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-cardinal-light text-cardinal flex items-center justify-center">
+              <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Check Out Item</h3>
+              <p id="checkoutItemTitle" class="text-xs text-slate-500">Item Name</p>
+            </div>
+          </div>
+          <button onclick="closeCheckoutModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form onsubmit="submitCheckoutForm(event)" class="mt-4 space-y-4">
+          <input type="hidden" id="checkoutItemId">
+          <div>
+            <label for="checkoutBorrowerNote" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+              Borrower / Hall / Ticket # (Optional)
+            </label>
+            <input
+              type="text"
+              id="checkoutBorrowerNote"
+              placeholder="e.g., Woodworth Front Desk, RA Alex, Ticket #4821..."
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal"
+            >
+            <p class="text-[11px] text-slate-400 mt-1">Logged in the shared Activity Feed so other shifts know where it went.</p>
+          </div>
+          <div class="flex items-center justify-end gap-2.5 pt-2">
+            <button type="button" onclick="closeCheckoutModal()" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+              Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-cardinal hover:bg-cardinal-dark transition">
+              Confirm Check Out
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECHNICIAN SHIFT PROFILE MODAL -->
+  <div id="techProfileModal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 text-center">
+      <div onclick="closeTechProfileModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+      <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full border border-slate-200 p-6">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-cardinal text-white flex items-center justify-center">
+              <i data-lucide="badge-check" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Technician Shift Sign-In</h3>
+              <p class="text-xs text-slate-500">Identifies who made inventory updates on this computer</p>
+            </div>
+          </div>
+          <button onclick="closeTechProfileModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form onsubmit="saveTechProfile(event)" class="mt-4 space-y-4">
+          <div>
+            <label for="techNameInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+              Your Name or BSU Username *
+            </label>
+            <input
+              type="text"
+              id="techNameInput"
+              required
+              placeholder="e.g., Jordan M. (jmmiller2)"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cardinal/20 focus:border-cardinal"
+            >
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/80 text-xs text-slate-600 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-medium text-slate-700">Cloud Session ID:</span>
+              <span id="sessionUidDisplay" class="font-mono text-[11px] text-slate-500">Connecting...</span>
+            </div>
+            <p class="text-[11px] text-slate-400">All changes sync instantaneously across all Ball State Housing helpdesk terminals.</p>
+          </div>
+          <div class="flex items-center justify-end gap-2.5 pt-2">
+            <button type="button" onclick="closeTechProfileModal()" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+              Close
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-cardinal hover:bg-cardinal-dark transition">
+              Save Technician Name
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CONFIRMATION MODAL (Replaces window.confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 text-center">
+      <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+      <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full border border-slate-200 p-6">
+        <div class="flex items-start gap-3.5">
+          <div id="confirmIconBg" class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600 mt-1">Are you sure you want to proceed?</p>
+          </div>
+        </div>
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+          <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button id="confirmExecuteBtn" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition">
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // FIREBASE CLOUD CONFIGURATION & STATE
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'bsu-housing-helpdesk';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeItems = null;
+    let unsubscribeLogs = null;
+    let hasSeededCheckRun = false;
+
+    const CATEGORIES = [
+      'All',
+      'Video & Display Cables',
+      'Network & Ethernet',
+      'Power & Chargers',
+      'USB & Data',
+      'Adapters & Dongles',
+      'Peripherals & Misc'
+    ];
+
+    const CATEGORY_STYLES = {
+      'Video & Display Cables': 'bg-blue-50 text-blue-700 border-blue-200',
+      'Network & Ethernet': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      'Power & Chargers': 'bg-amber-50 text-amber-700 border-amber-200',
+      'USB & Data': 'bg-purple-50 text-purple-700 border-purple-200',
+      'Adapters & Dongles': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      'Peripherals & Misc': 'bg-slate-100 text-slate-700 border-slate-200'
+    };
+
+    // Starter inventory for Ball State Housing helpdesk closet
+    const SAMPLE_INVENTORY = [
+      {
+        id: 'sku-101',
+        name: '6ft HDMI Cable (Standard)',
+        category: 'Video & Display Cables',
+        location: 'Bin A1',
+        available: 14,
+        checkedOut: 3,
+        threshold: 5,
+        notes: 'Tested good; primary cable for RA desk & lounge TVs'
+      },
+      {
+        id: 'sku-102',
+        name: '10ft Cat6 Ethernet Patch Cable (Blue)',
+        category: 'Network & Ethernet',
+        location: 'Bin B2',
+        available: 22,
+        checkedOut: 4,
+        threshold: 8,
+        notes: 'Used for residence hall wall jack testing & desk setups'
+      },
+      {
+        id: 'sku-103',
+        name: 'DisplayPort to HDMI Adapter (Male-to-Female)',
+        category: 'Adapters & Dongles',
+        location: 'Drawer 1',
+        available: 3,
+        checkedOut: 5,
+        threshold: 4,
+        notes: 'Needed for dual-monitor setups on Dell OptiPlex towers'
+      },
+      {
+        id: 'sku-104',
+        name: 'IEC C13 Monitor / PC Power Cord (6ft)',
+        category: 'Power & Chargers',
+        location: 'Bin C1',
+        available: 18,
+        checkedOut: 2,
+        threshold: 5,
+        notes: 'Standard 3-prong desktop/monitor power cable'
+      },
+      {
+        id: 'sku-105',
+        name: 'USB-C to USB-A 3.0 Dongle',
+        category: 'Adapters & Dongles',
+        location: 'Drawer 2',
+        available: 2,
+        checkedOut: 6,
+        threshold: 5,
+        notes: 'High demand for student staff laptops & flash drives'
+      },
+      {
+        id: 'sku-106',
+        name: '65W USB-C Laptop Charger (Universal)',
+        category: 'Power & Chargers',
+        location: 'Cabinet Lockbox',
+        available: 4,
+        checkedOut: 2,
+        threshold: 3,
+        notes: 'Loaner chargers for Hall Director & student staff laptops'
+      },
+      {
+        id: 'sku-107',
+        name: '6ft VGA Cable with Thumbscrews',
+        category: 'Video & Display Cables',
+        location: 'Bin A4 (Bottom)',
+        available: 9,
+        checkedOut: 0,
+        threshold: 2,
+        notes: 'Legacy cables kept for older basement mechanical/switch KVMs'
+      },
+      {
+        id: 'sku-108',
+        name: 'Mini DisplayPort to HDMI Adapter',
+        category: 'Adapters & Dongles',
+        location: 'Drawer 1',
+        available: 6,
+        checkedOut: 1,
+        threshold: 3,
+        notes: 'Legacy Surface / Mac adapters'
+      },
+      {
+        id: 'sku-109',
+        name: 'USB-A to USB-B Printer Cable (6ft)',
+        category: 'USB & Data',
+        location: 'Bin D2',
+        available: 5,
+        checkedOut: 1,
+        threshold: 2,
+        notes: 'For front desk label & receipt printers'
+      },
+      {
+        id: 'sku-110',
+        name: 'Wired USB Optical Mouse (Dell/Logitech)',
+        category: 'Peripherals & Misc',
+        location: 'Shelf 2 - Tote',
+        available: 7,
+        checkedOut: 2,
+        threshold: 4,
+        notes: 'Cleaned and bagged; ready for front desk replacements'
+      }
+    ];
+
+    let inventory = [];
+    let activityLog = [];
+    let currentCategory = 'All';
+    let currentStatus = 'all'; // 'all' | 'low' | 'checkedout'
+    let searchQuery = '';
+    let pendingConfirmAction = null;
+    let activeTechName = 'Student Tech';
+
+    // =========================================================================
+    // INITIALIZATION & FIREBASE REAL-TIME SYNC
+    // =========================================================================
+    async function initApp() {
+      renderCategoryPills();
+      updateTechDisplay();
+      lucide.createIcons();
+
+      // Close dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('dataMenuWrapper');
+        const menu = document.getElementById('dataMenu');
+        if (wrapper && !wrapper.contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
+
+      if (!firebaseConfig) {
+        updateSyncIndicator('offline', 'Offline Mode');
+        showToast('Cloud configuration unavailable.', 'error');
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Authenticate BEFORE running any Firestore operations (Rule 3)
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+          currentUser = user;
+          if (!user) {
+            updateSyncIndicator('offline', 'Disconnected');
+            return;
+          }
+
+          document.getElementById('sessionUidDisplay').textContent = user.uid;
+          await loadTechProfileFromCloud(user.uid);
+          setupRealtimeListeners();
+        });
+      } catch (err) {
+        console.error('Firebase initialization error:', err);
+        updateSyncIndicator('offline', 'Sync Error');
+        showToast('Could not connect to cloud sync.', 'error');
+      }
+    }
+
+    function updateSyncIndicator(state, label) {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (!badge || !dot || !text) return;
+
+      text.textContent = label;
+      if (state === 'synced') {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (state === 'connecting') {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-red-600';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500';
+      }
+    }
+
+    async function loadTechProfileFromCloud(uid) {
+      if (!db || !uid) return;
+      try {
+        const profileCol = collection(db, 'artifacts', appId, 'users', uid, 'profile');
+        const snap = await getDocs(profileCol);
+        if (!snap.empty) {
+          const data = snap.docs[0].data();
+          if (data && data.techName) {
+            activeTechName = data.techName;
+            updateTechDisplay();
+          }
+        } else {
+          // Prompt new tech to set their name after initial load
+          setTimeout(() => {
+            if (activeTechName === 'Student Tech') {
+              openTechProfileModal();
+            }
+          }, 900);
+        }
+      } catch (err) {
+        console.error('Error fetching tech profile:', err);
+      }
+    }
+
+    function updateTechDisplay() {
+      const nameEl = document.getElementById('techNameDisplay');
+      const avatarEl = document.getElementById('techAvatar');
+      if (nameEl) nameEl.textContent = activeTechName;
+      if (avatarEl) {
+        const parts = activeTechName.trim().split(/\s+/);
+        const initials = parts.length >= 2
+          ? (parts[0][0] + parts[1][0]).toUpperCase()
+          : activeTechName.slice(0, 2).toUpperCase();
+        avatarEl.textContent = initials || 'ST';
+      }
+    }
+
+    function setupRealtimeListeners() {
+      if (!db || !currentUser) return;
+
+      // Strict public collection paths (Rule 1)
+      const itemsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'inventory_items');
+      const logsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'activity_logs');
+
+      if (unsubscribeItems) unsubscribeItems();
+      if (unsubscribeLogs) unsubscribeLogs();
+
+      // Listen to shared inventory items in real time
+      unsubscribeItems = onSnapshot(
+        itemsColRef,
+        async (snapshot) => {
+          updateSyncIndicator('synced', 'Cloud Synced');
+          const fetched = [];
+          snapshot.forEach((docSnap) => {
+            fetched.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          // Sort alphabetically by item name in memory (Rule 2: no orderBy in query)
+          fetched.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          inventory = fetched;
+
+          // Seed sample dataset automatically if shared closet is brand-new & empty
+          if (inventory.length === 0 && !hasSeededCheckRun) {
+            hasSeededCheckRun = true;
+            await seedStarterInventory();
+            return;
+          }
+          hasSeededCheckRun = true;
+
+          renderAll();
+        },
+        (error) => {
+          console.error('Inventory snapshot error:', error);
+          updateSyncIndicator('offline', 'Sync Error');
+          showToast('Error syncing inventory from cloud.', 'error');
+        }
+      );
+
+      // Listen to shared activity logs in real time
+      unsubscribeLogs = onSnapshot(
+        logsColRef,
+        (snapshot) => {
+          const logs = [];
+          snapshot.forEach((docSnap) => {
+            logs.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          // Sort newest first in JavaScript memory (Rule 2)
+          logs.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          activityLog = logs.slice(0, 100);
+          renderActivityLog();
+          updateKPIs();
+          lucide.createIcons();
+        },
+        (error) => {
+          console.error('Activity log snapshot error:', error);
+        }
+      );
+    }
+
+    async function seedStarterInventory() {
+      if (!db || !currentUser) return;
+      try {
+        for (const item of SAMPLE_INVENTORY) {
+          const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', item.id);
+          await setDoc(itemRef, {
+            name: item.name,
+            category: item.category,
+            location: item.location,
+            available: item.available,
+            checkedOut: item.checkedOut,
+            threshold: item.threshold,
+            notes: item.notes || '',
+            updatedAtMs: Date.now()
+          });
+        }
+        await logActivity('Initialized Ball State Housing Helpdesk starter closet inventory', 'info');
+      } catch (err) {
+        console.error('Error seeding starter inventory:', err);
+      }
+    }
+
+    async function logActivity(actionText, type = 'neutral') {
+      if (!db || !currentUser) return;
+      try {
+        const logsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'activity_logs');
+        await addDoc(logsColRef, {
+          createdAtMs: Date.now(),
+          timestamp: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          action: actionText,
+          techName: activeTechName,
+          techUid: currentUser.uid,
+          type
+        });
+      } catch (err) {
+        console.error('Error writing activity log:', err);
+      }
+    }
+
+    // =========================================================================
+    // FILTERING & RENDERING
+    // =========================================================================
+    function getFilteredInventory() {
+      return inventory.filter(item => {
+        if (currentCategory !== 'All' && item.category !== currentCategory) {
+          return false;
+        }
+        if (currentStatus === 'low' && Number(item.available) > Number(item.threshold)) {
+          return false;
+        }
+        if (currentStatus === 'checkedout' && Number(item.checkedOut) <= 0) {
+          return false;
+        }
+        if (searchQuery.trim() !== '') {
+          const q = searchQuery.toLowerCase();
+          const matchName = (item.name || '').toLowerCase().includes(q);
+          const matchCat = (item.category || '').toLowerCase().includes(q);
+          const matchLoc = (item.location || '').toLowerCase().includes(q);
+          const matchNotes = (item.notes || '').toLowerCase().includes(q);
+          return matchName || matchCat || matchLoc || matchNotes;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderInventory();
+      renderActivityLog();
+      lucide.createIcons();
+    }
+
+    function updateKPIs() {
+      const totalSkus = inventory.length;
+      const totalInStock = inventory.reduce((sum, item) => sum + Number(item.available || 0), 0);
+      const lowStockCount = inventory.filter(item => Number(item.available) <= Number(item.threshold)).length;
+      const totalCheckedOut = inventory.reduce((sum, item) => sum + Number(item.checkedOut || 0), 0);
+
+      document.getElementById('kpiTotalSkus').textContent = totalSkus;
+      document.getElementById('kpiInStock').textContent = totalInStock;
+      document.getElementById('kpiLowStock').textContent = lowStockCount;
+      document.getElementById('kpiCheckedOut').textContent = totalCheckedOut;
+      document.getElementById('activityCountBadge').textContent = activityLog.length;
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('categoryPillsContainer');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = currentCategory === cat;
+        const activeClasses = isActive
+          ? 'bg-cardinal text-white border-cardinal shadow-xs'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900';
+        return `
+          <button
+            onclick="setCategoryFilter('${cat}')"
+            class="px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition ${activeClasses}"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderInventory() {
+      const filtered = getFilteredInventory();
+      document.getElementById('filteredCountBadge').textContent = filtered.length;
+
+      const tableBody = document.getElementById('inventoryTableBody');
+      const cardsGrid = document.getElementById('inventoryCardsGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        tableBody.innerHTML = '';
+        cardsGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      // 1. Render Desktop Table Rows
+      tableBody.innerHTML = filtered.map(item => {
+        const isLow = Number(item.available) <= Number(item.threshold);
+        const catStyle = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Peripherals & Misc'];
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition group">
+            <td class="py-3.5 px-4 max-w-xs">
+              <div class="flex items-start gap-2">
+                <div>
+                  <div class="font-semibold text-slate-900 flex items-center gap-2 flex-wrap">
+                    <span>${escapeHTML(item.name)}</span>
+                    ${isLow ? `
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                        <i data-lucide="alert-triangle" class="w-3 h-3"></i> Low Stock
+                      </span>
+                    ` : ''}
+                  </div>
+                  ${item.notes ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-1" title="${escapeHTML(item.notes)}">${escapeHTML(item.notes)}</p>` : ''}
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${catStyle}">
+                ${escapeHTML(item.category)}
+              </span>
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/80">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                ${escapeHTML(item.location)}
+              </span>
+            </td>
+
+            <!-- Available Stock Quick +/- Controls -->
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center justify-center gap-2">
+                <button
+                  onclick="adjustStock('${item.id}', -1)"
+                  ${item.available <= 0 ? 'disabled' : ''}
+                  class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center text-slate-700 transition shadow-2xs"
+                  title="Decrease stock by 1"
+                >
+                  <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                </button>
+                <span class="w-8 text-center font-bold text-sm ${isLow ? 'text-amber-600' : 'text-slate-900'}">
+                  ${item.available}
+                </span>
+                <button
+                  onclick="adjustStock('${item.id}', 1)"
+                  class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 transition shadow-2xs"
+                  title="Restock +1"
+                >
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+
+            <!-- Checked Out & Quick Check Out / Return -->
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center justify-center gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-md ${item.checkedOut > 0 ? 'bg-cardinal-light text-cardinal border border-cardinal-border' : 'bg-slate-100 text-slate-500'}">
+                  ${item.checkedOut} out
+                </span>
+                <div class="inline-flex rounded-lg shadow-2xs">
+                  <button
+                    onclick="openCheckoutModal('${item.id}')"
+                    ${item.available <= 0 ? 'disabled' : ''}
+                    class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded-l-lg hover:bg-cardinal hover:text-white hover:border-cardinal disabled:opacity-40 disabled:pointer-events-none transition"
+                    title="Check out 1 unit (with optional borrower/hall note)"
+                  >
+                    Out
+                  </button>
+                  <button
+                    onclick="returnItem('${item.id}')"
+                    ${item.checkedOut <= 0 ? 'disabled' : ''}
+                    class="px-2 py-1 text-xs font-medium bg-white border-t border-b border-r border-slate-200 rounded-r-lg hover:bg-emerald-600 hover:text-white hover:border-emerald-600 disabled:opacity-40 disabled:pointer-events-none transition"
+                    title="Return 1 unit back to shelf"
+                  >
+                    In
+                  </button>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4 text-center whitespace-nowrap text-xs text-slate-500 font-medium">
+              ${item.threshold}
+            </td>
+
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button
+                  onclick="openItemModal('${item.id}')"
+                  class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition"
+                  title="Edit Item"
+                >
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button
+                  onclick="confirmDeleteItem('${item.id}')"
+                  class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                  title="Delete Item"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // 2. Render Mobile / Tablet Cards
+      cardsGrid.innerHTML = filtered.map(item => {
+        const isLow = Number(item.available) <= Number(item.threshold);
+        const catStyle = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Peripherals & Misc'];
+
+        return `
+          <div class="bg-white rounded-xl border ${isLow ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-xs flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${catStyle}">
+                  ${escapeHTML(item.category)}
+                </span>
+                <div class="flex items-center gap-1">
+                  <button onclick="openItemModal('${item.id}')" class="p-1.5 text-slate-500 hover:text-slate-900 bg-slate-50 rounded-lg" title="Edit">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="confirmDeleteItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-red-600 bg-slate-50 rounded-lg" title="Delete">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <h3 class="font-bold text-slate-900 text-base mt-2 flex items-center gap-2 flex-wrap">
+                <span>${escapeHTML(item.name)}</span>
+                ${isLow ? `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                    <i data-lucide="alert-triangle" class="w-3 h-3"></i> Low Stock
+                  </span>
+                ` : ''}
+              </h3>
+
+              <div class="flex items-center gap-3 mt-1.5 text-xs text-slate-600">
+                <span class="inline-flex items-center gap-1 font-medium bg-slate-100 px-2 py-0.5 rounded">
+                  <i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i>
+                  ${escapeHTML(item.location)}
+                </span>
+                <span class="text-slate-400">Min Alert: ${item.threshold}</span>
+              </div>
+
+              ${item.notes ? `<p class="text-xs text-slate-500 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHTML(item.notes)}</p>` : ''}
+            </div>
+
+            <!-- Mobile Action Controls -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-semibold uppercase text-slate-400 block mb-1">In Stock</span>
+                <div class="flex items-center gap-2">
+                  <button
+                    onclick="adjustStock('${item.id}', -1)"
+                    ${item.available <= 0 ? 'disabled' : ''}
+                    class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 active:bg-slate-200 disabled:opacity-40 flex items-center justify-center text-slate-700"
+                  >
+                    <i data-lucide="minus" class="w-4 h-4"></i>
+                  </button>
+                  <span class="w-7 text-center font-bold text-base ${isLow ? 'text-amber-600' : 'text-slate-900'}">${item.available}</span>
+                  <button
+                    onclick="adjustStock('${item.id}', 1)"
+                    class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 active:bg-slate-200 flex items-center justify-center text-slate-700"
+                  >
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="text-right">
+                <span class="text-[11px] font-semibold uppercase text-slate-400 block mb-1">
+                  Checked Out: <strong class="text-cardinal">${item.checkedOut}</strong>
+                </span>
+                <div class="inline-flex rounded-lg">
+                  <button
+                    onclick="openCheckoutModal('${item.id}')"
+                    ${item.available <= 0 ? 'disabled' : ''}
+                    class="px-3 py-1.5 text-xs font-semibold bg-cardinal-light text-cardinal border border-cardinal-border rounded-l-lg active:bg-cardinal active:text-white disabled:opacity-40"
+                  >
+                    Check Out
+                  </button>
+                  <button
+                    onclick="returnItem('${item.id}')"
+                    ${item.checkedOut <= 0 ? 'disabled' : ''}
+                    class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border-t border-b border-r border-emerald-200 rounded-r-lg active:bg-emerald-600 active:text-white disabled:opacity-40"
+                  >
+                    Return
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActivityLog() {
+      const list = document.getElementById('activityLogList');
+      document.getElementById('activityCountBadge').textContent = activityLog.length;
+
+      if (activityLog.length === 0) {
+        list.innerHTML = `
+          <div class="p-8 text-center text-sm text-slate-500">
+            No recent activity recorded yet. Adjust stock or check out an item to see live technician logs here.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = activityLog.map(log => {
+        let iconName = 'activity';
+        let iconColor = 'bg-slate-100 text-slate-600';
+
+        if (log.type === 'checkout') {
+          iconName = 'arrow-up-right';
+          iconColor = 'bg-cardinal-light text-cardinal';
+        } else if (log.type === 'return' || log.type === 'add') {
+          iconName = 'plus-circle';
+          iconColor = 'bg-emerald-50 text-emerald-600';
+        } else if (log.type === 'remove') {
+          iconName = 'minus-circle';
+          iconColor = 'bg-amber-50 text-amber-600';
+        }
+
+        const techBadge = log.techName
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80">${escapeHTML(log.techName)}</span>`
+          : '';
+
+        return `
+          <div class="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/60">
+            <div class="flex items-start sm:items-center gap-3">
+              <div class="w-7 h-7 rounded-full ${iconColor} flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                <i data-lucide="${iconName}" class="w-3.5 h-3.5"></i>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${techBadge}
+                <span class="text-sm text-slate-800 font-medium">${escapeHTML(log.action)}</span>
+              </div>
+            </div>
+            <span class="text-xs text-slate-400 whitespace-nowrap pl-10 sm:pl-0">${escapeHTML(log.timestamp)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CLOUD STOCK & CHECKOUT ACTIONS
+    // =========================================================================
+    async function adjustStock(id, delta) {
+      if (!db || !currentUser) return;
+      const item = inventory.find(i => i.id === id);
+      if (!item) return;
+
+      const newQty = Number(item.available) + delta;
+      if (newQty < 0) return;
+
+      try {
+        const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', id);
+        await updateDoc(itemRef, {
+          available: newQty,
+          updatedAtMs: Date.now()
+        });
+
+        if (delta > 0) {
+          await logActivity(`Restocked +${delta}x ${item.name} (In stock: ${newQty})`, 'add');
+          showToast(`Added +1 ${item.name}`);
+        } else {
+          await logActivity(`Removed 1x ${item.name} from shelf (In stock: ${newQty})`, 'remove');
+          showToast(`Removed 1 ${item.name}`);
+        }
+      } catch (err) {
+        console.error('Error updating stock:', err);
+        showToast('Failed to update stock in cloud.', 'error');
+      }
+    }
+
+    function openCheckoutModal(id) {
+      const item = inventory.find(i => i.id === id);
+      if (!item || item.available <= 0) return;
+
+      document.getElementById('checkoutItemId').value = item.id;
+      document.getElementById('checkoutItemTitle').textContent = `${item.name} (${item.available} available in ${item.location})`;
+      document.getElementById('checkoutBorrowerNote').value = '';
+      document.getElementById('checkoutModal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('checkoutBorrowerNote').focus(), 50);
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkoutModal').classList.add('hidden');
+    }
+
+    async function submitCheckoutForm(event) {
+      event.preventDefault();
+      if (!db || !currentUser) return;
+
+      const id = document.getElementById('checkoutItemId').value;
+      const borrowerNote = document.getElementById('checkoutBorrowerNote').value.trim();
+      const item = inventory.find(i => i.id === id);
+
+      closeCheckoutModal();
+      if (!item || item.available <= 0) return;
+
+      const newAvailable = Number(item.available) - 1;
+      const newCheckedOut = Number(item.checkedOut) + 1;
+
+      try {
+        const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', id);
+        await updateDoc(itemRef, {
+          available: newAvailable,
+          checkedOut: newCheckedOut,
+          updatedAtMs: Date.now()
+        });
+
+        const detailSuffix = borrowerNote ? ` — Note: "${borrowerNote}"` : '';
+        await logActivity(`Checked out 1x ${item.name} (${newCheckedOut} out)${detailSuffix}`, 'checkout');
+        showToast(`Checked out 1x ${item.name}`);
+      } catch (err) {
+        console.error('Checkout error:', err);
+        showToast('Failed to check out item.', 'error');
+      }
+    }
+
+    async function returnItem(id) {
+      if (!db || !currentUser) return;
+      const item = inventory.find(i => i.id === id);
+      if (!item || item.checkedOut <= 0) return;
+
+      const newCheckedOut = Number(item.checkedOut) - 1;
+      const newAvailable = Number(item.available) + 1;
+
+      try {
+        const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', id);
+        await updateDoc(itemRef, {
+          checkedOut: newCheckedOut,
+          available: newAvailable,
+          updatedAtMs: Date.now()
+        });
+
+        await logActivity(`Returned 1x ${item.name} to ${item.location} (${newAvailable} in stock)`, 'return');
+        showToast(`Returned 1x ${item.name}`);
+      } catch (err) {
+        console.error('Return error:', err);
+        showToast('Failed to return item.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // TECHNICIAN SHIFT PROFILE MODAL
+    // =========================================================================
+    function openTechProfileModal() {
+      document.getElementById('dataMenu').classList.add('hidden');
+      document.getElementById('techNameInput').value = activeTechName === 'Student Tech' ? '' : activeTechName;
+      document.getElementById('techProfileModal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('techNameInput').focus(), 50);
+    }
+
+    function closeTechProfileModal() {
+      document.getElementById('techProfileModal').classList.add('hidden');
+    }
+
+    async function saveTechProfile(event) {
+      event.preventDefault();
+      const inputVal = document.getElementById('techNameInput').value.trim();
+      if (!inputVal) return;
+
+      activeTechName = inputVal;
+      updateTechDisplay();
+      closeTechProfileModal();
+
+      if (db && currentUser) {
+        try {
+          // Store technician profile under private user path (Rule 1)
+          const profileDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'techInfo');
+          await setDoc(profileDoc, {
+            techName: activeTechName,
+            updatedAtMs: Date.now()
+          });
+          showToast(`Signed in as ${activeTechName}`);
+        } catch (err) {
+          console.error('Error saving tech profile:', err);
+        }
+      }
+    }
+
+    // =========================================================================
+    // SEARCH, FILTER & TAB CONTROLS
+    // =========================================================================
+    function handleSearch(val) {
+      searchQuery = val;
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (val.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderInventory();
+      lucide.createIcons();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      handleSearch('');
+      input.focus();
+    }
+
+    function setCategoryFilter(category) {
+      currentCategory = category;
+      renderCategoryPills();
+      renderInventory();
+      lucide.createIcons();
+    }
+
+    function setStatusFilter(status) {
+      currentStatus = status;
+
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById(`status-${status}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+        activeBtn.classList.remove('text-slate-600');
+      }
+
+      switchTab('inventory');
+      renderInventory();
+      lucide.createIcons();
+    }
+
+    function resetFilters() {
+      currentCategory = 'All';
+      currentStatus = 'all';
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderCategoryPills();
+      setStatusFilter('all');
+    }
+
+    function switchTab(tabName) {
+      const invView = document.getElementById('inventoryView');
+      const actView = document.getElementById('activityView');
+      const invTab = document.getElementById('tab-inventory');
+      const actTab = document.getElementById('tab-activity');
+
+      if (tabName === 'inventory') {
+        invView.classList.remove('hidden');
+        actView.classList.add('hidden');
+        invTab.classList.add('border-cardinal', 'text-cardinal', 'font-semibold');
+        invTab.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+        actTab.classList.remove('border-cardinal', 'text-cardinal', 'font-semibold');
+        actTab.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+      } else {
+        invView.classList.add('hidden');
+        actView.classList.remove('hidden');
+        actTab.classList.add('border-cardinal', 'text-cardinal', 'font-semibold');
+        actTab.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+        invTab.classList.remove('border-cardinal', 'text-cardinal', 'font-semibold');
+        invTab.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // ADD / EDIT ITEM MODAL
+    // =========================================================================
+    function openItemModal(itemId = null) {
+      const modal = document.getElementById('itemModal');
+      const title = document.getElementById('modalTitle');
+      const form = document.getElementById('itemForm');
+      form.reset();
+
+      if (itemId) {
+        const item = inventory.find(i => i.id === itemId);
+        if (!item) return;
+        title.textContent = 'Edit Inventory Item';
+        document.getElementById('editItemId').value = item.id;
+        document.getElementById('itemName').value = item.name;
+        document.getElementById('itemCategory').value = item.category;
+        document.getElementById('itemLocation').value = item.location;
+        document.getElementById('itemAvailable').value = item.available;
+        document.getElementById('itemCheckedOut').value = item.checkedOut;
+        document.getElementById('itemThreshold').value = item.threshold;
+        document.getElementById('itemNotes').value = item.notes || '';
+      } else {
+        title.textContent = 'Add New Inventory Item';
+        document.getElementById('editItemId').value = '';
+        document.getElementById('itemAvailable').value = 1;
+        document.getElementById('itemCheckedOut').value = 0;
+        document.getElementById('itemThreshold').value = 3;
+      }
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('itemName').focus(), 50);
+    }
+
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    async function saveItemForm(event) {
+      event.preventDefault();
+      if (!db || !currentUser) return;
+
+      const editId = document.getElementById('editItemId').value;
+      const name = document.getElementById('itemName').value.trim();
+      const category = document.getElementById('itemCategory').value;
+      const location = document.getElementById('itemLocation').value.trim();
+      const available = Math.max(0, parseInt(document.getElementById('itemAvailable').value, 10) || 0);
+      const checkedOut = Math.max(0, parseInt(document.getElementById('itemCheckedOut').value, 10) || 0);
+      const threshold = Math.max(0, parseInt(document.getElementById('itemThreshold').value, 10) || 0);
+      const notes = document.getElementById('itemNotes').value.trim();
+
+      if (!name || !location) return;
+      closeItemModal();
+
+      try {
+        if (editId) {
+          const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', editId);
+          await updateDoc(itemRef, {
+            name,
+            category,
+            location,
+            available,
+            checkedOut,
+            threshold,
+            notes,
+            updatedAtMs: Date.now()
+          });
+          await logActivity(`Updated item details for "${name}" (${location})`, 'info');
+          showToast(`Updated "${name}"`);
+        } else {
+          const newId = 'sku-' + Date.now();
+          const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', newId);
+          await setDoc(itemRef, {
+            name,
+            category,
+            location,
+            available,
+            checkedOut,
+            threshold,
+            notes,
+            updatedAtMs: Date.now()
+          });
+          await logActivity(`Added new SKU: ${name} (${available} in ${location})`, 'add');
+          showToast(`Added "${name}" to cloud inventory`);
+        }
+      } catch (err) {
+        console.error('Error saving item:', err);
+        showToast('Failed to save item to cloud.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // DELETE, RESET & CONFIRMATION MODAL
+    // =========================================================================
+    function toggleDataMenu() {
+      document.getElementById('dataMenu').classList.toggle('hidden');
+    }
+
+    function confirmDeleteItem(id) {
+      const item = inventory.find(i => i.id === id);
+      if (!item) return;
+
+      openConfirmModal(
+        'Delete Inventory Item',
+        `Are you sure you want to remove "${item.name}" from the shared cloud inventory? This updates for all shift computers.`,
+        'Delete Item',
+        async () => {
+          if (!db || !currentUser) return;
+          try {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', id));
+            await logActivity(`Deleted SKU: ${item.name}`, 'remove');
+            showToast(`Deleted "${item.name}"`);
+          } catch (err) {
+            console.error('Delete error:', err);
+            showToast('Failed to delete item.', 'error');
+          }
+        }
+      );
+    }
+
+    function confirmAction(type) {
+      document.getElementById('dataMenu').classList.add('hidden');
+      if (type === 'resetSample') {
+        openConfirmModal(
+          'Load Sample Closet Data',
+          'This will add/restore the default Ball State Housing starter closet items into the shared cloud database. Continue?',
+          'Load Sample Data',
+          async () => {
+            if (!db || !currentUser) return;
+            await seedStarterInventory();
+            await logActivity('Loaded Ball State Housing sample closet dataset', 'info');
+            showToast('Sample closet data loaded');
+          }
+        );
+      } else if (type === 'clearAll') {
+        openConfirmModal(
+          'Clear Shared Inventory',
+          'This will delete all items from the shared cloud inventory for all technicians. Continue?',
+          'Clear Everything',
+          async () => {
+            if (!db || !currentUser) return;
+            try {
+              const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'inventory_items'));
+              for (const d of snap.docs) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', d.id));
+              }
+              await logActivity('Cleared all shared inventory items', 'remove');
+              showToast('All inventory items cleared');
+            } catch (err) {
+              console.error('Clear all error:', err);
+              showToast('Failed to clear inventory.', 'error');
+            }
+          }
+        );
+      }
+    }
+
+    function clearActivityLog() {
+      openConfirmModal(
+        'Clear Activity Log',
+        'Are you sure you want to clear the shared activity history across all shift computers?',
+        'Clear Log',
+        async () => {
+          if (!db || !currentUser) return;
+          try {
+            const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'activity_logs'));
+            for (const d of snap.docs) {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'activity_logs', d.id));
+            }
+            showToast('Activity log cleared');
+          } catch (err) {
+            console.error('Clear log error:', err);
+            showToast('Failed to clear activity log.', 'error');
+          }
+        }
+      );
+    }
+
+    function openConfirmModal(title, message, btnText, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const execBtn = document.getElementById('confirmExecuteBtn');
+      execBtn.textContent = btnText;
+
+      pendingConfirmAction = onConfirm;
+      execBtn.onclick = async () => {
+        const fn = pendingConfirmAction;
+        closeConfirmModal();
+        if (fn) await fn();
+      };
+
+      document.getElementById('confirmModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingConfirmAction = null;
+    }
+
+    // =========================================================================
+    // CSV EXPORT & IMPORT
+    // =========================================================================
+    function exportCSV() {
+      if (inventory.length === 0) {
+        showToast('No inventory items to export.', 'error');
+        return;
+      }
+
+      const headers = ['Item Name', 'Category', 'Bin Location', 'Available Qty', 'Checked Out Qty', 'Min Threshold', 'Notes'];
+      const rows = inventory.map(item => [
+        csvEscape(item.name),
+        csvEscape(item.category),
+        csvEscape(item.location),
+        item.available,
+        item.checkedOut,
+        item.threshold,
+        csvEscape(item.notes || '')
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `BSU_Housing_Helpdesk_Inventory_${dateStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      logActivity(`Exported ${inventory.length} items to CSV`, 'info');
+      showToast('CSV report downloaded');
+    }
+
+    function handleCSVImport(event) {
+      const file = event.target.files[0];
+      if (!file || !db || !currentUser) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const text = e.target.result;
+          const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+          if (lines.length < 2) {
+            showToast('CSV file appears empty or missing rows.', 'error');
+            return;
+          }
+
+          let importedCount = 0;
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i]);
+            if (cols.length >= 3 && cols[0].trim()) {
+              const newId = 'sku-' + Date.now() + '-' + i;
+              const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'inventory_items', newId);
+              await setDoc(itemRef, {
+                name: cols[0].trim(),
+                category: CATEGORIES.includes(cols[1]?.trim()) ? cols[1].trim() : 'Peripherals & Misc',
+                location: cols[2]?.trim() || 'Unassigned',
+                available: Math.max(0, parseInt(cols[3], 10) || 0),
+                checkedOut: Math.max(0, parseInt(cols[4], 10) || 0),
+                threshold: Math.max(0, parseInt(cols[5], 10) || 2),
+                notes: cols[6]?.trim() || '',
+                updatedAtMs: Date.now()
+              });
+              importedCount++;
+            }
+          }
+
+          if (importedCount === 0) {
+            showToast('No valid items found in CSV.', 'error');
+            return;
+          }
+
+          await logActivity(`Imported ${importedCount} items from CSV`, 'add');
+          showToast(`Successfully imported ${importedCount} items to cloud`);
+        } catch (err) {
+          console.error(err);
+          showToast('Failed to parse or upload CSV file.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function csvEscape(str) {
+      const s = String(str ?? '');
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === ',' && !inQuotes) {
+          result.push(current);
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current);
+      return result;
+    }
+
+    // =========================================================================
+    // UTILITIES & EXPOSE GLOBALS FOR INLINE HTML HANDLERS
+    // =========================================================================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white';
+
+      toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-white' : 'bg-emerald-400'}"></span>
+        <span>${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    // Bind functions to window so inline onclick/onsubmit attributes work inside module scope
+    Object.assign(window, {
+      adjustStock,
+      openCheckoutModal,
+      closeCheckoutModal,
+      submitCheckoutForm,
+      returnItem,
+      openTechProfileModal,
+      closeTechProfileModal,
+      saveTechProfile,
+      handleSearch,
+      clearSearch,
+      setCategoryFilter,
+      setStatusFilter,
+      resetFilters,
+      switchTab,
+      openItemModal,
+      closeItemModal,
+      saveItemForm,
+      toggleDataMenu,
+      confirmDeleteItem,
+      confirmAction,
+      clearActivityLog,
+      closeConfirmModal,
+      exportCSV,
+      handleCSVImport
+    });
+
+    // Boot up
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
